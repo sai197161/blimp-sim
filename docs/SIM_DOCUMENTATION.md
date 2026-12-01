@@ -302,7 +302,19 @@ Runs the scenario headless, spawns two spectator cameras, flies the ego blimp an
 It prints the `scp` line to copy the folder to a laptop. Measured on the lab laptop: 150 sim-seconds in
 about 162 s; stereo 19 Hz, lidar 10 Hz, ToF and barometer 50 Hz, flow camera 62 Hz.
 
-### 5.3 Original setup
+### 5.3 Live demo (at the lab machine's screen)
+
+```bash
+bash scripts/live_demo.sh                 # arena_solo, rounded laps until you stop it
+bash scripts/live_demo.sh arena_1v1       # with an opponent blimp patrolling
+```
+
+Opens the Gazebo window (arena + blimp) and RViz (`config/live_demo.rviz`): the flight path, sensor
+frames, 2D lidar scan, down ToF, stereo camera and optical-flow camera. It runs the scenario with
+`odom_source:=gt` so RViz can place the sensors, and flies until you close RViz or press Ctrl-C. Needs a
+desktop session; over SSH use `demo.sh`. Logs go to `demo_out/live_<stamp>_<scenario>/`.
+
+### 5.4 Original setup
 
 `launch/blimp_sim.launch.py` (or `scripts/run_sim.sh [headless]`) runs the original test room with the
 original model and `config/bridge.yaml`, unchanged apart from the camera topic fix

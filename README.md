@@ -226,6 +226,12 @@ Headless mode still renders the cameras, so the lab machine needs a GPU with EGL
 empty, check `sim.log`. With a desktop session (e.g. VNC), `HEADLESS=false bash scripts/demo.sh`
 also opens the Gazebo GUI.
 
+**Live, at the lab machine's own screen** (Gazebo window + RViz with the sensors, flies until you close RViz):
+
+```bash
+bash scripts/live_demo.sh
+```
+
 ## Arena, sensor stacks & SLAM benchmark
 
 ### How it fits together
