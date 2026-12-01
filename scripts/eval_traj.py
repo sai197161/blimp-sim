@@ -162,17 +162,45 @@ def main():
             row = dict(res, label=a.label, stack=a.stack, scenario=a.scenario, pattern=a.pattern, run_dir=run_dir)
             w.writerow({k: (f"{row[k]:.4f}" if isinstance(row.get(k), float) else row.get(k, "")) for k in COLS})
     if a.plot:
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        fig, ax = plt.subplots(1, 2, figsize=(13, 5))
-        ax[0].plot(gt[:, 1], gt[:, 2], "k-", lw=1, label="ground truth")
-        ax[0].plot(p_est[:, 0], p_est[:, 1], "-", lw=1, label=f"{a.label or 'estimate'} (aligned)")
-        ax[0].set_aspect("equal"); ax[0].legend(); ax[0].set_xlabel("x [m]"); ax[0].set_ylabel("y [m]")
-        ax[1].plot(gt[:, 0] - gt[0, 0], err, lw=1); ax[1].set_xlabel("t [s]"); ax[1].set_ylabel("position error [m]")
-        ax[1].set_title(f"ATE rmse {res['ate_rmse']:.3f} m")
-        fig.tight_layout(); fig.savefig(os.path.join(run_dir, "traj.png"), dpi=120)
-        print(f"  plot         {os.path.join(run_dir, 'traj.png')}")
+        out = os.path.join(run_dir, f"traj_{a.align}.png")
+        title = f"{a.label or 'estimate'}  |  ATE rmse {res['ate_rmse']:.3f} m  (align: {a.align})"
+        try:
+            import matplotlib
+            matplotlib.use("Agg")
+            import matplotlib.pyplot as plt
+            fig, ax = plt.subplots(1, 2, figsize=(13, 5))
+            ax[0].plot(gt[:, 1], gt[:, 2], "k-", lw=1, label="ground truth")
+            ax[0].plot(p_est[:, 0], p_est[:, 1], "-", lw=1, label=a.label or "estimate")
+            ax[0].set_aspect("equal"); ax[0].legend(); ax[0].set_xlabel("x [m]"); ax[0].set_ylabel("y [m]")
+            ax[1].plot(gt[:, 0] - gt[0, 0], err, lw=1); ax[1].set_xlabel("t [s]"); ax[1].set_ylabel("position error [m]")
+            fig.suptitle(title); fig.tight_layout(); fig.savefig(out, dpi=120)
+        except Exception:  # no / broken matplotlib: draw the same two panels with OpenCV
+            plot_cv(out, gt, p_est, err, title, a.label or "estimate")
+        print(f"  plot         {out}")
+
+
+def plot_cv(path, gt, p_est, err, title, label):
+    import cv2
+    W, H, m = 700, 520, 50
+    img = np.full((H + 40, 2 * W, 3), 255, np.uint8)
+    xy = np.vstack([gt[:, 1:3], p_est[:, :2]])
+    lo, hi = xy.min(0), xy.max(0)
+    sc = min((W - 2 * m) / max(hi[0] - lo[0], 1e-6), (H - 2 * m) / max(hi[1] - lo[1], 1e-6))
+    P = lambda p: (int(m + (p[0] - lo[0]) * sc), int(40 + H - m - (p[1] - lo[1]) * sc))  # noqa: E731
+    for pts, col in ((gt[:, 1:3], (0, 0, 0)), (p_est[:, :2], (230, 120, 0))):
+        cv2.polylines(img, [np.array([P(p) for p in pts[::2]], np.int32)], False, col, 2, cv2.LINE_AA)
+    t = gt[:, 0] - gt[0, 0]
+    emax = max(float(err.max()), 1e-6)
+    X = lambda v: int(W + m + v / max(t[-1], 1e-6) * (W - 2 * m))  # noqa: E731
+    Y = lambda v: int(40 + H - m - v / emax * (H - 2 * m))  # noqa: E731
+    cv2.rectangle(img, (W + m, 40 + m), (2 * W - m, 40 + H - m), (150, 150, 150), 1)
+    cv2.polylines(img, [np.array([(X(a), Y(b)) for a, b in zip(t[::2], err[::2])], np.int32)], False, (40, 40, 210), 2,
+                  cv2.LINE_AA)
+    txt = lambda s, o, sz=0.5: cv2.putText(img, s, o, cv2.FONT_HERSHEY_SIMPLEX, sz, (30, 30, 30), 1, cv2.LINE_AA)  # noqa: E731
+    txt(title, (m, 28), 0.65)
+    txt("top view: ground truth (black) vs " + label + " (blue)", (m, 40 + H - 15))
+    txt(f"position error over time (max {emax:.2f} m at the top, run {t[-1]:.0f} s)", (W + m, 40 + H - 15))
+    cv2.imwrite(path, img)
 
 
 if __name__ == "__main__":

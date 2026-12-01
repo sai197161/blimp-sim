@@ -106,7 +106,7 @@ run_one() {
   if [ -s "$run/est.tum" ]; then
     python3 "$ROOT/scripts/eval_traj.py" "$run/gt.tum" "$run/est.tum" --label "$method" --stack "$stack_name" \
         --scenario "$SCENARIO" --pattern "$PATTERN" --summary "$SUMMARY" \
-        $(python3 -c "import matplotlib" 2>/dev/null && echo --plot) | tee "$run/metrics.txt"
+        --plot | tee "$run/metrics.txt"
   else
     echo "   no estimate recorded: method failed or never localized (see $run/slam.log)"
     printf 'label,stack,scenario,pattern,ate_rmse,coverage,run_dir\n%s,%s,%s,%s,,0,%s\n' "$method" "$stack_name" \

@@ -391,7 +391,26 @@ With `odom_source:=ekf`, robot_localization's `ekf_node` runs per blimp with the
 | Down ToF | `/blimp/altitude/tof` | z (rejection threshold 3, for balls and goals underneath) |
 
 3D mode, 30 Hz. x, y and yaw are integrated from velocities only, so they drift without bound: this is
-the dead-reckoning baseline every SLAM method must beat. **Not yet run.**
+the dead-reckoning baseline every SLAM method must beat. The filter starts at the spawn pose
+(`initial_state`), so `<agent>/odom` coincides with the world frame. **Not yet run.**
+
+**Demo it live** (Gazebo + RViz with the EKF path in blue and the true path in orange; the lidar is drawn at
+the EKF pose, so the walls smear as it drifts; the terminal prints the error every 5 s via
+`scripts/ekf_error_monitor.py`):
+
+```bash
+bash scripts/live_demo.sh arena_solo track ekf
+```
+
+**Score it** (headless, ~4 min): record a run, then score it **without alignment**: the EKF starts at the true
+pose, and SE3 alignment would hide part of the drift (on a synthetic drifting run it halved the error).
+
+```bash
+TIMEOUT=200 bash scripts/run_benchmark.sh ekf_only arena_solo track
+python3 scripts/eval_traj.py results/<run>/gt.tum results/<run>/est.tum --label ekf_only --align none --plot
+```
+
+The plot (`traj_none.png`) shows both paths from above and the position error over time.
 
 ---
 

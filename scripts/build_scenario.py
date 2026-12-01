@@ -473,6 +473,7 @@ def blimp_model(agent, stack, pose, team):
         out.bridge(f"/{agent}/thrust/{k}", f"/model/{agent}/joint/{j}_prop_joint/cmd_thrust", "std_msgs/msg/Float64",
                    "ignition.msgs.Double", direction="ROS_TO_GZ")
     out.model_sdf, out.mass, out.scale = sdf, mb, s
+    out.pose = list(pose)  # spawn pose [x y z roll pitch yaw], used as the EKF's initial state
     return out
 
 
@@ -700,6 +701,10 @@ def ekf_yaml(out):
     p = dict(frequency=30.0, sensor_timeout=0.2, two_d_mode=False, publish_tf=True, use_sim_time=True,
              map_frame="map", odom_frame=f"{a}/odom", base_link_frame=f"{a}/base_link", world_frame=f"{a}/odom",
              print_diagnostics=False)
+    # Start the filter at the spawn pose, so <agent>/odom coincides with the world frame (true start pose is
+    # known in a match). The 15 values are x y z roll pitch yaw, then velocities and accelerations.
+    pose = getattr(out, "pose", None) or [0.0] * 6
+    p["initial_state"] = [float(v) for v in pose[:6]] + [0.0] * 9
     F = False
     if out.imu:
         # roll/pitch absolute (gravity-observable), yaw only via gyro rate: a real IMU without a magnetometer
