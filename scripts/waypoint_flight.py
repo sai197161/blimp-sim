@@ -8,14 +8,20 @@ and scripted behaviour for opponents.
 The controller flies on GROUND TRUTH on purpose, so every SLAM method sees the same trajectory; the
 estimator under test is only observed (see traj_recorder.py).
 
-Patterns (built from the arena size in scenario_info.yaml, margin `margin` m from the walls):
+Patterns (built from the arena size in scenario_info.yaml; turns stay `margin_x` (3.5 m) from the end
+walls and `margin` (3.0 m) from the side walls, clear of the goals and pillars):
+  track      rounded laps (two straights + half circles), repeats until timeout   demo default
   lawnmower  rows along x covering the arena, then back to start (loop closure)  ~4-6 min
-  loop       2 laps of the perimeter rectangle                                   ~3 min
-  loop3d     perimeter lap with altitude changing 1.5 <-> 3.5 m                   ~2 min
+  loop       2 laps of a rectangle                                               ~3 min
+  loop3d     rectangle lap with altitude changing 1.5 <-> 3.5 m                   ~2 min
   figure8    two circles through the centre                                      ~2 min
   spin       hover at the start and yaw 2 turns each way (hard case for VO)      ~1 min
   patrol     back and forth between own half and centre forever (opponents)
   hover      hold the spawn pose forever
+
+Control: line-of-sight guidance (aim `lookahead` m ahead on the current segment), speed scheduled from
+`cruise_speed` down to `corner_speed` for sharp turns with drag feed-forward and braking, waypoints count
+as reached within `arrive_radius` or once passed. See docs/SIM_DOCUMENTATION.md section 7.
 Exits 0 when a finite pattern is done (run_benchmark.sh relies on that).
 """
 import math

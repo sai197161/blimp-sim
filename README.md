@@ -15,6 +15,8 @@ Gazebo Fortress simulation of the VIP indoor blimp, bridged to ROS 2 Humble.
 The original single-blimp setup (steps 1-8 below) still works unchanged. The new workflow is in
 [Arena, sensor stacks & SLAM benchmark](#arena-sensor-stacks--slam-benchmark).
 
+Full documentation (blimp model, arena, sensor stacks, scripts, evaluation): [docs/SIM_DOCUMENTATION.md](docs/SIM_DOCUMENTATION.md).
+
 **No build step.** It runs straight from the cloned folder.
 
 ---
